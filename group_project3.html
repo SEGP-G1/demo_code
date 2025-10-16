@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multimodal Engine - Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+:root {
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-tertiary: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-color: #334155;
+  --accent-color: #667eea;
+  --accent-hover: #5568d3;
+  --success: #10b981;
+  --error: #ef4444;
+  --warning: #f59e0b;
+}
+
+[data-theme="light"] {
+  --bg-primary: #f5f7fb;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f9fafb;
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #6b7280;
+  --border-color: #e5e7eb;
+  --accent-color: #0f5ef0;
+  --accent-hover: #0c4ec7;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body { 
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial; 
+  background: var(--bg-primary); 
+  color: var(--text-primary); 
+  transition: background 0.3s, color 0.3s;
+}
+
+/* Dashboard Layout / 仪表盘布局 */
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  grid-template-rows: 60px 1fr;
+  height: 100vh;
+  gap: 0;
+}
+
+/* Sidebar / 侧边栏 */
+.sidebar {
+  grid-row: 1 / 3;
+  background: var(--bg-primary);
+  border-right: 1px solid var(--border-color);
+  padding: 20px 16px;
+  overflow-y: auto;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 32px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nav-item {
+  background: var(--bg-secondary);
+  padding: 12px 16px;
+  margin: 8px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-left: 3px solid transparent;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+.nav-item:hover {
+  background: var(--bg-tertiary);
+  transform: translateX(4px);
+}
+
+.nav-item.active {
+  border-left-color: var(--accent-color);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.nav-icon {
+  font-size: 18px;
+  width: 20px;
+  text-align: center;
+}
+
+/* Top Bar / 顶部栏 */
+.topbar {
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.search-box {
+  flex: 1;
+  max-width: 400px;
+  padding: 10px 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.search-box:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 18px;
+  transition: all 0.2s;
+  color: var(--text-secondary);
+}
+
+.icon-btn:hover {
+  background: var(--bg-tertiary);
+  transform: scale(1.05);
+}
+
+.btn-primary {
+  padding: 10px 20px;
+  background: var(--accent-color);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+/* Main Content / 主内容区 */
+.main-content {
+  background: var(--bg-primary);
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.page-section {
+  display: none;
+}
+
+.page-section.active {
+  display: block;
+}
+
+/* Stats Cards / 统计卡片 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--bg-secondary);
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  transition: all 0.2s;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+.stat-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  color: white
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.stat-value.success { color: var(--success); }
+.stat-value.error { color: var(--error); }
+.stat-value.warning { color: var(--warning); }
+.stat-value.accent { color: var(--accent-color); }
+
+/* Content Card / 内容卡片 */
+.card {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.card-header {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  color: var(--text-primary);
+}
+
+/* Form Grid / 表单网格 */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+/* Drag & Drop Upload / 拖拽上传 */
+.drop-zone {
+  border: 2px dashed var(--border-color);
+  border-radius: 12px;
+  padding: 48px 24px;
+  text-align: center;
+  background: var(--bg-primary);
+  transition: all 0.3s;
+  cursor: pointer;
+  margin-bottom: 20px;
+}
+
+.drop-zone:hover {
+  border-color: var(--accent-color);
+  background: var(--bg-tertiary);
+}
+
+.drop-zone.drag-over {
+  border-color: var(--accent-color);
+  background: var(--bg-tertiary);
+  border-style: solid;
+  transform: scale(1.02);
+}
+
+.upload-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.upload-text {
+  font-size: 16px;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.upload-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.file-input { display: none; }
+
+/* File List / 文件列表 */
+.file-list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.file-item {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.file-icon {
+  font-size: 32px;
+  flex-shrink: 0;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-name {
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-size {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.progress-bar {
+  width: 100%;
+  height: 4px;
+  background: var(--border-color);
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent-color);
+  transition: width 0.3s ease;
+}
+
+.file-remove {
+  background: var(--error);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.file-remove:hover {
+  background: #dc2626;
+  transform: scale(1.05);
+}
+
+/* Data Table / 数据表格 */
+.table-container {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  margin-top: 16px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-primary);
+}
+
+.data-table th {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.data-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.data-table tr:hover {
+  background: var(--bg-tertiary);
+}
+
+/* Chart Container / 图表容器 */
+.chart-container {
+  background: var(--bg-primary);
+  border-radius: 12px;
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  margin-top: 20px;
+  color: white
+}
+
+.chart-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+}
+
+/* Log Output / 日志输出 */
+.log-output {
+  background: #0d1117;
+  color: #c9d1d9;
+  padding: 16px;
+  border-radius: 8px;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  max-height: 300px;
+  overflow: auto;
+  margin-top: 16px;
+  border: 1px solid var(--border-color);
+}
+
+/* Button Group / 按钮组 */
+.button-group {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-secondary {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+  background: var(--border-color);
+}
+
+.btn-small {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+/* Notification System / 通知系统 */
+.notifications {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  z-index: 1000;
+  width: 340px;
+}
+
+.notification {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  border-left: 4px solid var(--accent-color);
+  animation: slideInRight 0.3s ease;
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  border: 1px solid var(--border-color);
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.notification.success { border-left-color: var(--success); }
+.notification.error { border-left-color: var(--error); }
+.notification.warning { border-left-color: var(--warning); }
+
+.notification-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.notification-content {
+  flex: 1;
+}
+
+.notification-title {
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.notification-message {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.notification-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 20px;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.notification-close:hover {
+  color: var(--text-primary);
+  transform: scale(1.1);
+}
+
+/* Modal Card / 模态框 */
+.modal-card {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  margin-top: 16px;
+}
+
+/* Responsive / 响应式 */
+@media (max-width: 768px) {
+  .dashboard-layout {
+    grid-template-columns: 1fr;
+  }
+  
+  .sidebar {
+    display: none;
+  }
+  
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="dashboard-layout">
+  <!-- Sidebar / 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo">🔬 Multimodal Engine</div>
+    
+    <div class="nav-item active" data-section="upload">
+      <span class="nav-icon">📂</span>
+      <span>Dataset</span>
+    </div>
+    <div class="nav-item" data-section="pre">
+      <span class="nav-icon">⚙️</span>
+      <span>Pre-processing</span>
+    </div>
+    <div class="nav-item" data-section="train">
+      <span class="nav-icon">🧪</span>
+      <span>Training</span>
+    </div>
+    <div class="nav-item" data-section="infer">
+      <span class="nav-icon">⚡</span>
+      <span>Inference</span>
+    </div>
+    <div class="nav-item" data-section="fusion">
+      <span class="nav-icon">➕</span>
+      <span>Fusion</span>
+    </div>
+    <div class="nav-item" data-section="xai">
+      <span class="nav-icon">🔍</span>
+      <span>XAI</span>
+    </div>
+  </aside>
+
+  <!-- Top Bar / 顶部栏 -->
+  <header class="topbar">
+    <input type="text" class="search-box" placeholder="Search experiments, models, datasets...">
+    <div class="topbar-actions">
+      <button class="icon-btn" id="themeToggle" title="Toggle Theme">🌙</button>
+      <button class="icon-btn" title="Notifications">🔔</button>
+      <button class="btn-primary" id="newRunBtn">New Run</button>
+    </div>
+  </header>
+
+  <!-- Main Content / 主内容区 -->
+  <main class="main-content">
+    <!-- Notifications Container / 通知容器 -->
+    <div class="notifications" id="notifications"></div>
+
+    <!-- Dataset Page / 数据集页面 -->
+    <section class="page-section active" id="sec-upload">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Datasets</div>
+          <div class="stat-value accent">12</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Samples</div>
+          <div class="stat-value">4,589</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Storage Used</div>
+          <div class="stat-value warning">2.4 GB</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Last Upload</div>
+          <div class="stat-value" style="font-size: 18px;">2 hours ago</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-header">Upload Dataset</h3>
+        
+        <div class="drop-zone" id="dropZone">
+          <div class="upload-icon">📂</div>
+          <div class="upload-text">Drag & drop files here</div>
+          <div class="upload-hint">or click to browse (CSV, Parquet)</div>
+          <input type="file" id="dsFile" class="file-input" accept=".csv,.parquet" multiple>
+        </div>
+
+        <div class="file-list" id="fileList"></div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Public Dataset</label>
+            <select id="dsPublic">
+              <option value="">— Select —</option>
+              <option value="TCGA-BRCA">TCGA-BRCA</option>
+              <option value="TCGA-CRC">TCGA-CRC</option>
+              <option value="CIFAR10">CIFAR-10</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Target Column</label>
+            <input id="dsTarget" type="text" placeholder="e.g., label">
+          </div>
+        </div>
+
+        <div class="button-group">
+          <button class="btn btn-primary" id="btnDsLoad">Load Dataset</button>
+          <button class="btn btn-secondary" id="btnDsPreview">Preview</button>
+        </div>
+
+        <div id="dataTableContainer"></div>
+      </div>
+    </section>
+
+    <!-- Pre-processing Page / 预处理页面 -->
+    <section class="page-section" id="sec-pre">
+      <div class="card">
+        <h3 class="card-header">Pre-processing Pipeline</h3>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Dataset</label>
+            <select id="ppDataset">
+              <option>TCGA-BRCA</option>
+              <option>TCGA-CRC</option>
+              <option>CIFAR-10</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Processing Step</label>
+            <select id="ppStep">
+              <option>Tile WSI</option>
+              <option>Stain Normalization</option>
+              <option>Resize</option>
+              <option>Feature Extraction</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Output Path</label>
+            <input id="ppOut" type="text" value="images/tiled/">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btnPreRun">Run Pre-processing</button>
+
+        <div class="log-output" id="ppLog">Waiting for execution...</div>
+      </div>
+    </section>
+
+    <!-- Training Page / 训练页面 -->
+    <section class="page-section" id="sec-train">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Current Epoch</div>
+          <div class="stat-value accent" id="currentEpoch">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Training Loss</div>
+          <div class="stat-value error" id="trainLoss">0.000</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Validation Acc</div>
+          <div class="stat-value success" id="valAcc">0.00%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Learning Rate</div>
+          <div class="stat-value" id="learningRate">0.001</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-header">Model Training</h3>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Model Architecture</label>
+            <select id="trModel">
+              <option>inceptionv3</option>
+              <option>resnet50</option>
+              <option>vit_b16</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Dataset</label>
+            <select id="trDataset">
+              <option>TCGA-BRCA</option>
+              <option>TCGA-CRC</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Input Channels</label>
+            <input id="trInC" type="number" value="3">
+          </div>
+          <div class="form-group">
+            <label>Data Type</label>
+            <select id="trType">
+              <option>2D</option>
+              <option>3D</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Output Channels</label>
+            <input id="trOutC" type="number" value="4">
+          </div>
+          <div class="form-group">
+            <label>Output Path</label>
+            <input id="trOut" type="text" value="/path/to/output">
+          </div>
+          <div class="form-group">
+            <label>Loss Function</label>
+            <select id="trLoss">
+              <option>CELoss</option>
+              <option>BCE</option>
+              <option>MSE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Experiment Tag</label>
+            <input id="trTag" type="text" value="Experiment_run1">
+          </div>
+          <div class="form-group">
+            <label>Metric</label>
+            <select id="trMetric">
+              <option>Accuracy</option>
+              <option>F1</option>
+              <option>AUC</option>
+              <option>MAE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Batch Size</label>
+            <input id="trBS" type="number" value="128">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btnTrainRun">Start Training</button>
+
+        <div class="chart-container" id="trainChartContainer" style="display:none;">
+          <div class="chart-title">Training Progress</div>
+          <canvas id="trainChart"></canvas>
+        </div>
+
+        <div class="log-output" id="trLog">Waiting for execution...</div>
+      </div>
+    </section>
+
+    <!-- Inference Page / 推理页面 -->
+    <section class="page-section" id="sec-infer">
+      <div class="card">
+        <h3 class="card-header">Model Inference</h3>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Model</label>
+            <select id="infModel">
+              <option>inceptionv3</option>
+              <option>resnet50</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Checkpoint Path</label>
+            <input id="infCkpt" type="text" value="/path/to/weights">
+          </div>
+          <div class="form-group">
+            <label>Dataset Path</label>
+            <input id="infData" type="text" value="/path/to/data">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btnInferRun">Run Inference</button>
+
+        <div class="log-output" id="infLog">Waiting for execution...</div>
+      </div>
+    </section>
+
+    <!-- Fusion Page / 融合页面 -->
+    <section class="page-section" id="sec-fusion">
+      <div class="card">
+        <h3 class="card-header">Multimodal Fusion</h3>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Fusion Strategy</label>
+            <select id="fuStrategy">
+              <option>Concat</option>
+              <option>Late fusion</option>
+              <option>Attention</option>
+              <option>MoE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Dataset</label>
+            <select id="fuDataset">
+              <option>TCGA-BRCA</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Data Type</label>
+            <select id="fuType">
+              <option>2D</option>
+              <option>3D</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Output Path</label>
+            <input id="fuOut" type="text" value="/path/to/output">
+          </div>
+        </div>
+
+        <div class="modal-card">
+          <h4 style="margin-bottom: 16px; font-size: 15px;">Modality Inputs</h4>
+          <div class="form-grid" id="fuMods">
+            <div class="form-group">
+              <label>Modality 1</label>
+              <input type="text" value="/path/to/modality1">
+            </div>
+            <div class="form-group">
+              <label>Modality 2</label>
+              <input type="text" value="/path/to/modality2">
+            </div>
+          </div>
+          <button class="btn btn-secondary btn-small" id="btnAddMod">+ Add Modality</button>
+        </div>
+
+        <div class="form-grid" style="margin-top: 20px;">
+          <div class="form-group">
+            <label>Input Channels</label>
+            <input id="fuInC" type="number" value="2">
+          </div>
+          <div class="form-group">
+            <label>Output Channels</label>
+            <input id="fuOutC" type="number" value="4">
+          </div>
+          <div class="form-group">
+            <label>Loss Function</label>
+            <select id="fuLoss">
+              <option>CELoss</option>
+              <option>BCE</option>
+              <option>MSE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Experiment Tag</label>
+            <input id="fuTag" type="text" value="Experiment_run1">
+          </div>
+          <div class="form-group">
+            <label>Metric</label>
+            <select id="fuMetric">
+              <option>Accuracy</option>
+              <option>F1</option>
+              <option>AUC</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Batch Size</label>
+            <input id="fuBS" type="number" value="128">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btnFusionRun">Run Fusion</button>
+
+        <div class="log-output" id="fuLog">Waiting for execution...</div>
+      </div>
+    </section>
+
+    <!-- XAI Page / XAI 页面 -->
+    <section class="page-section" id="sec-xai">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Available Methods</div>
+          <div class="stat-value accent">5</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Explanations Generated</div>
+          <div class="stat-value">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg. Confidence</div>
+          <div class="stat-value success">0.85</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Last Analysis</div>
+          <div class="stat-value" style="font-size: 18px;">Never</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-header">Explainable AI (XAI)</h3>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Test Sample (JSON)</label>
+            <input id="testInput" type="text" placeholder='e.g., {"age":30,"income":70000,"education":16}'>
+          </div>
+          <div class="form-group">
+            <label>XAI Method</label>
+            <select id="xaiMethod">
+              <option value="shap">SHAP</option>
+              <option value="lime">LIME</option>
+              <option value="pfi">Permutation Importance</option>
+              <option value="pdp">Partial Dependence</option>
+              <option value="gradcam">Grad-CAM</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Top-K Features</label>
+            <input id="topK" type="number" value="5" min="1" max="20">
+          </div>
+          <div class="form-group">
+            <label>Model</label>
+            <select id="xaiModel">
+              <option value="trained_model">Current trained model</option>
+              <option value="pretrained">Pretrained model</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="button-group">
+          <button class="btn btn-primary" id="btnPredict">Predict</button>
+          <button class="btn btn-secondary" id="btnExplain">Generate Explanation</button>
+          <button class="btn btn-secondary" id="btnVisualize">Visualize Explanation</button>
+        </div>
+
+        <div class="form-grid" style="margin-top: 20px;">
+          <div class="form-group">
+            <label>Prediction</label>
+            <div class="log-output" id="predOut">Waiting for prediction...</div>
+          </div>
+          <div class="form-group">
+            <label>Explanation</label>
+            <div class="log-output" id="xaiOut">Waiting for explanation...</div>
+          </div>
+        </div>
+
+        <div class="chart-container" id="xaiChartContainer" style="display:none;">
+          <div class="chart-title">Feature Importance</div>
+          <canvas id="xaiChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// ========== Theme Toggle / 主题切换 ==========
+const themeToggle = document.getElementById('themeToggle');
+const body = document.body;
+
+themeToggle.addEventListener('click', () => {
+  const currentTheme = body.getAttribute('data-theme');
+  if (currentTheme === 'light') {
+    body.removeAttribute('data-theme');
+    themeToggle.textContent = '🌙';
+  } else {
+    body.setAttribute('data-theme', 'light');
+    themeToggle.textContent = '☀️';
+  }
+});
+
+// ========== Notification System / 通知系统 ==========
+function showNotification(type, title, message) {
+  const notifications = document.getElementById('notifications');
+  const notification = document.createElement('div');
+  notification.className = `notification ${type}`;
+  
+  const icons = {
+    success: '✅',
+    error: '❌',
+    warning: '⚠️',
+    info: 'ℹ️'
+  };
+  
+  notification.innerHTML = `
+    <div class="notification-icon">${icons[type] || icons.info}</div>
+    <div class="notification-content">
+      <div class="notification-title">${title}</div>
+      <div class="notification-message">${message}</div>
+    </div>
+    <button class="notification-close" onclick="this.parentElement.remove()">×</button>
+  `;
+  
+  notifications.appendChild(notification);
+  
+  // 自动移除通知
+  setTimeout(() => {
+    if (notification.parentElement) {
+      notification.remove();
+    }
+  }, 5000);
+}
+
+// ========== Drag & Drop Upload / 拖拽上传功能 ==========
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('dsFile');
+const fileList = document.getElementById('fileList');
+let uploadedFiles = [];
+
+// Click to open file dialog / 点击上传区域
+dropZone.addEventListener('click', () => {
+  fileInput.click();
+});
+
+// File selection handler / 文件选择
+fileInput.addEventListener('change', (e) => {
+  handleFiles(e.target.files);
+});
+
+// Drag over / 拖拽进入
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.classList.add('drag-over');
+});
+
+// Drag leave / 拖拽离开
+dropZone.addEventListener('dragleave', () => {
+  dropZone.classList.remove('drag-over');
+});
+
+// Drop files / 放下文件
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  handleFiles(e.dataTransfer.files);
+});
+
+// Handle files (filter by extension) / 处理文件（按扩展名过滤）
+function handleFiles(files) {
+  const validFiles = Array.from(files).filter(file => {
+    const ext = file.name.split('.').pop().toLowerCase();
+    return ['csv', 'parquet'].includes(ext);
+  });
+
+  if (validFiles.length === 0) {
+    showNotification('error', 'Invalid file format', 'Please select CSV or Parquet files');
+    return;
+  }
+
+  uploadedFiles = validFiles;
+  displayFiles();
+  showNotification('success', 'Files selected', `${validFiles.length} file(s) selected`);
+}
+
+// Render selected file list / 显示文件列表
+function displayFiles() {
+  fileList.innerHTML = '';
+  uploadedFiles.forEach((file, index) => {
+    const item = document.createElement('div');
+    item.className = 'file-item';
+    
+    const icon = getFileIcon(file.name);
+    const size = formatFileSize(file.size);
+    
+    item.innerHTML = `
+      <div class="file-icon">${icon}</div>
+      <div class="file-info">
+        <div class="file-name">${file.name}</div>
+        <div class="file-size">${size}</div>
+        <div class="progress-bar" id="progress-${index}" style="display:none;">
+          <div class="progress-fill" style="width:0%;"></div>
+        </div>
+      </div>
+      <button class="file-remove" onclick="removeFile(${index})">Remove</button>
+    `;
+    
+    fileList.appendChild(item);
+  });
+}
+
+// Remove a file from the selection / 移除文件
+function removeFile(index) {
+  uploadedFiles.splice(index, 1);
+  displayFiles();
+  showNotification('info', 'File removed', 'The file has been removed from the upload list');
+}
+
+// Get icon by file extension / 获取文件图标
+function getFileIcon(filename) {
+  const ext = filename.split('.').pop().toLowerCase();
+  if (ext === 'csv') return '📊';
+  if (ext === 'parquet') return '📦';
+  return '📄';
+}
+
+// Format file size / 格式化文件大小
+function formatFileSize(bytes) {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+}
+
+// ========== Navigation Switch / 导航切换 ==========
+const sections = {
+  upload: 'sec-upload',
+  pre: 'sec-pre',
+  train: 'sec-train',
+  infer: 'sec-infer',
+  fusion: 'sec-fusion',
+  xai: 'sec-xai',
+};
+
+function activate(id){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.page-section').forEach(s=>s.classList.remove('active'));
+  const btn = document.querySelector(`.nav-item[data-section="${id}"]`);
+  if(btn) btn.classList.add('active');
+  const sec = document.getElementById(sections[id]);
+  if(sec) sec.classList.add('active');
+}
+
+document.querySelectorAll('.nav-item').forEach(btn=>{
+  btn.addEventListener('click', ()=>activate(btn.dataset.section));
+});
+
+// Activate upload page by default / 默认激活 upload 页面
+activate('upload');
+
+// ========== Data Table Rendering / 数据表格显示 ==========
+function displayDataTable(data) {
+  const container = document.getElementById('dataTableContainer');
+  if (!data || !Array.isArray(data) || data.length === 0) {
+    container.innerHTML = '<div class="log-output">No data</div>';
+    return;
+  }
+
+  const headers = Object.keys(data[0]);
+  const tableHTML = `
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            ${headers.map(h => `<th>${h}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${data.slice(0, 10).map(row => 
+            `<tr>${headers.map(h => `<td>${row[h]}</td>`).join('')}</tr>`
+          ).join('')}
+        </tbody>
+      </table>
+      ${data.length > 10 ? `<div style="padding: 12px; text-align: center; color: var(--text-muted); font-size: 13px;">Showing first 10 rows of ${data.length} total rows</div>` : ''}
+    </div>
+  `;
+  container.innerHTML = tableHTML;
+}
+
+// ========== Training Chart / 训练图表 ==========
+let trainChart = null;
+
+// ========== XAI Chart / XAI图表 ==========
+let xaiChart = null;
+
+function initTrainChart() {
+  const ctx = document.getElementById('trainChart');
+  if (!ctx) return;
+  
+  trainChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [{
+        label: 'Training Loss',
+        data: [],
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+        tension: 0.4
+      }, {
+        label: 'Validation Accuracy',
+        data: [],
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        tension: 0.4,
+        yAxisID: 'y1'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: {
+            color: 'var(--text-primary)'
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: 'var(--text-secondary)' },
+          grid: { color: 'var(--border-color)' }
+        },
+        y: {
+          type: 'linear',
+          display: true,
+          position: 'left',
+          ticks: { color: 'var(--text-secondary)' },
+          grid: { color: 'var(--border-color)' }
+        },
+        y1: {
+          type: 'linear',
+          display: true,
+          position: 'right',
+          ticks: { color: 'var(--text-secondary)' },
+          grid: { drawOnChartArea: false }
+        }
+      }
+    }
+  });
+}
+
+// ========== API Config / API 配置 ==========
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// ========== API Helpers / API 调用函数 ==========
+function setText(id, data){
+  const element = document.getElementById(id);
+  if (element) {
+    element.textContent = (typeof data==='string')?data:JSON.stringify(data,null,2);
+  }
+}
+
+// Unified API request helper / 统一的API请求函数
+async function apiRequest(endpoint, options = {}) {
+  const url = `${API_BASE_URL}${endpoint}`;
+  const defaultOptions = {
+    headers: {
+      'Content-Type': 'application/json',
+    }
+  };
+  
+  try {
+    const response = await fetch(url, { ...defaultOptions, ...options });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error('API request failed:', error);
+    throw error;
+  }
+}
+
+// Load dataset (upload or public) / 数据集加载
+document.getElementById('btnDsLoad').onclick = async ()=>{
+  const fd = new FormData();
+  
+  // 如果有上传的文件
+  if(uploadedFiles.length > 0) {
+    uploadedFiles.forEach(file => fd.append('file', file));
+    
+    // Show upload progress (simulated) / 显示上传进度（模拟）
+    for(let i = 0; i < uploadedFiles.length; i++) {
+      const progressBar = document.getElementById(`progress-${i}`);
+      if(progressBar) {
+        progressBar.style.display = 'block';
+        const progressFill = progressBar.querySelector('.progress-fill');
+        // 模拟进度
+        for(let p = 0; p <= 100; p += 20) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          progressFill.style.width = p + '%';
+        }
+      }
+    }
+  }
+  
+  const pub = document.getElementById('dsPublic').value; 
+  if(pub) fd.append('public', pub);
+  const tgt = document.getElementById('dsTarget').value; 
+  if(tgt) fd.append('target', tgt);
+  
+  try{
+    const res = await fetch(`${API_BASE_URL}/upload`, { method:'POST', body: fd });
+    const result = await res.json();
+    setText('dataTableContainer', result);
+    showNotification('success', 'Dataset loaded', 'Dataset successfully loaded into the system');
+  }catch(e){ 
+    const errorMsg = {error:String(e), note: 'Please ensure API server is running (python api_server.py)'};
+    setText('dataTableContainer', errorMsg);
+    showNotification('error', 'Connection failed', 'Cannot connect to API server. Please verify it is running');
+  }
+};
+
+document.getElementById('btnDsPreview').onclick = async ()=>{
+  try{ 
+    const result = await apiRequest('/preview');
+    displayDataTable(result.data);
+    showNotification('success', 'Preview ready', 'Dataset preview is displayed');
+  }
+  catch(e){ 
+    const errorMsg = {error:String(e), note: 'Please ensure API server is running (python api_server.py)'};
+    setText('dataTableContainer', errorMsg);
+    showNotification('error', 'Connection failed', 'Cannot connect to API server. Please verify it is running');
+  }
+};
+
+// Pre-processing trigger / 预处理
+document.getElementById('btnPreRun').onclick = async ()=>{
+  const payload = { 
+    dataset: document.getElementById('ppDataset').value, 
+    step: document.getElementById('ppStep').value, 
+    output: document.getElementById('ppOut').value 
+  };
+  try{ 
+    const result = await apiRequest('/preprocess', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    setText('ppLog', result);
+    showNotification('success', 'Pre-processing started', 'Pre-processing task started');
+  }
+  catch(e){ 
+    setText('ppLog', {error:String(e)});
+    showNotification('error', 'Pre-processing failed', 'Failed to start pre-processing');
+  }
+};
+
+// Training trigger / 训练
+document.getElementById('btnTrainRun').onclick = async ()=>{
+  const payload = {
+    model: document.getElementById('trModel').value,
+    dataset: document.getElementById('trDataset').value,
+    in_channels: parseInt(document.getElementById('trInC').value),
+    data_type: document.getElementById('trType').value,
+    out_channels: parseInt(document.getElementById('trOutC').value),
+    output: document.getElementById('trOut').value,
+    loss: document.getElementById('trLoss').value,
+    tag: document.getElementById('trTag').value,
+    metric: document.getElementById('trMetric').value,
+    batch_size: parseInt(document.getElementById('trBS').value)
+  };
+  
+  try{ 
+    const result = await apiRequest('/train', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    setText('trLog', result);
+    
+    // Show training chart / 显示训练图表
+    document.getElementById('trainChartContainer').style.display = 'block';
+    initTrainChart();
+    
+    // Start training progress polling / 启动训练进度监控
+    if (result.experiment_id) {
+      monitorTrainingProgress(result.experiment_id);
+    }
+    
+    showNotification('success', 'Training started', 'Model training started');
+  }
+  catch(e){ 
+    setText('trLog', {error:String(e)});
+    showNotification('error', 'Training failed', 'Failed to start training');
+  }
+};
+
+// Poll training progress / 监控训练进度
+async function monitorTrainingProgress(experimentId) {
+  const interval = setInterval(async () => {
+    try {
+      const status = await apiRequest(`/train/status/${experimentId}`);
+      
+      // Update stat cards / 更新统计卡片
+      document.getElementById('currentEpoch').textContent = status.current_epoch;
+      document.getElementById('trainLoss').textContent = status.training_loss.toFixed(3);
+      document.getElementById('valAcc').textContent = (status.validation_accuracy * 100).toFixed(1) + '%';
+      document.getElementById('learningRate').textContent = (0.001 * Math.pow(0.9, status.current_epoch)).toFixed(6);
+      
+      // Update chart / 更新图表
+      if (trainChart) {
+        trainChart.data.labels.push(`Epoch ${status.current_epoch}`);
+        trainChart.data.datasets[0].data.push(status.training_loss);
+        trainChart.data.datasets[1].data.push(status.validation_accuracy * 100);
+        trainChart.update();
+      }
+      
+      if (status.status === 'completed') {
+        clearInterval(interval);
+        showNotification('success', 'Training completed', 'Model training completed');
+      }
+    } catch (error) {
+      console.error('Failed to get training status:', error);
+    }
+  }, 2000);
+}
+
+// Inference trigger / 推理
+document.getElementById('btnInferRun').onclick = async ()=>{
+  const payload = { 
+    model: document.getElementById('infModel').value, 
+    checkpoint: document.getElementById('infCkpt').value, 
+    dataset: document.getElementById('infData').value 
+  };
+  try{ 
+    const result = await apiRequest('/infer', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    setText('infLog', result);
+    showNotification('success', 'Inference completed', 'Model inference completed');
+  }
+  catch(e){ 
+    setText('infLog', {error:String(e)});
+    showNotification('error', 'Inference failed', 'Failed to start inference');
+  }
+};
+
+// Fusion - add modality input / 融合 - 添加模态
+document.getElementById('btnAddMod').onclick = ()=>{
+  const box = document.getElementById('fuMods');
+  const wrap = document.createElement('div');
+  wrap.className = 'form-group';
+  
+  const lab = document.createElement('label'); 
+  lab.textContent = `Modality ${box.querySelectorAll('.form-group').length + 1}`;
+  const inp = document.createElement('input'); 
+  inp.type = 'text'; 
+  inp.placeholder = '/path/to/modalityX';
+  
+  wrap.appendChild(lab); 
+  wrap.appendChild(inp); 
+  box.appendChild(wrap);
+  
+  // Update input channel count / 更新输入通道数
+  document.getElementById('fuInC').value = box.querySelectorAll('input').length;
+  
+  showNotification('info', 'Modality added', 'New modality added to configuration');
+};
+
+document.getElementById('btnFusionRun').onclick = async ()=>{
+  const mods = [...document.querySelectorAll('#fuMods input')].map(i=>i.value).filter(Boolean);
+  const payload = {
+    strategy: document.getElementById('fuStrategy').value,
+    dataset: document.getElementById('fuDataset').value,
+    data_type: document.getElementById('fuType').value,
+    output: document.getElementById('fuOut').value,
+    modalities: mods,
+    in_channels: parseInt(document.getElementById('fuInC').value),
+    out_channels: parseInt(document.getElementById('fuOutC').value),
+    loss: document.getElementById('fuLoss').value,
+    tag: document.getElementById('fuTag').value,
+    metric: document.getElementById('fuMetric').value,
+    batch_size: parseInt(document.getElementById('fuBS').value)
+  };
+  try{ 
+    const result = await apiRequest('/fusion', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    setText('fuLog', result);
+    showNotification('success', 'Fusion completed', 'Multimodal fusion completed');
+  }
+  catch(e){ 
+    setText('fuLog', {error:String(e)});
+    showNotification('error', 'Fusion failed', 'Failed to start multimodal fusion');
+  }
+};
+
+// ========== Search / 搜索功能 ==========
+const searchBox = document.querySelector('.search-box');
+searchBox.addEventListener('input', (e) => {
+  const query = e.target.value.toLowerCase();
+  // Add search logic here / 这里可以添加搜索逻辑
+  if (query.length > 2) {
+    showNotification('info', 'Searching', `Searching: ${query}`);
+  }
+});
+
+// ========== New Run Button / 新运行按钮 ==========
+document.getElementById('newRunBtn').onclick = () => {
+  showNotification('info', 'New experiment', 'Preparing to start a new experiment');
+  // Add experiment logic here / 这里可以添加新实验的逻辑
+};
+
+// ========== XAI Features / XAI功能 ==========
+// Online prediction / 在线预测
+document.getElementById('btnPredict').onclick = async ()=>{
+  const testInput = document.getElementById('testInput').value.trim();
+  if (!testInput) {
+    showNotification('warning', 'Invalid input', 'Please enter test sample data');
+    return;
+  }
+  
+  try {
+    const payload = testInput ? JSON.parse(testInput) : {};
+    const result = await apiRequest('/predict', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    setText('predOut', result);
+    showNotification('success', 'Prediction complete', 'Model prediction completed');
+  } catch(e) { 
+    setText('predOut', {error: 'Input must be a JSON object'});
+    showNotification('error', 'Prediction failed', 'Please check input format');
+  }
+};
+
+// Generate explanation / 生成解释
+document.getElementById('btnExplain').onclick = async ()=>{
+  const testInput = document.getElementById('testInput').value.trim();
+  const method = document.getElementById('xaiMethod').value;
+  const topK = parseInt(document.getElementById('topK').value);
+  
+  if (!testInput) {
+    showNotification('warning', 'Invalid input', 'Please enter test sample data');
+    return;
+  }
+  
+  try {
+    const payload = {
+      sample: testInput ? JSON.parse(testInput) : {},
+      method: method,
+      topk: topK
+    };
+    const result = await apiRequest('/xai', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    setText('xaiOut', result);
+    
+    // Show XAI chart / 显示XAI图表
+    if (result.feature_importance) {
+      displayXAIChart(result.feature_importance, method);
+    }
+    
+    showNotification('success', 'Explanation generated', `Explanation generated via ${method}`);
+  } catch(e) { 
+    setText('xaiOut', {error: 'Input must be a JSON object'});
+    showNotification('error', 'Explanation failed', 'Please check input format');
+  }
+};
+
+// Visualize explanation / 可视化解释
+document.getElementById('btnVisualize').onclick = async ()=>{
+  const method = document.getElementById('xaiMethod').value;
+  
+  try {
+    const result = await apiRequest('/xai/visualize', {
+      method: 'POST',
+      body: JSON.stringify({method: method})
+    });
+    
+    // Show visualization result / 显示可视化结果
+    setText('xaiOut', result);
+    showNotification('success', 'Visualization generated', 'Explanation visualization generated');
+  } catch(e) { 
+    setText('xaiOut', {error: 'Failed to generate visualization'});
+    showNotification('error', 'Visualization failed', 'Unable to generate visualization');
+  }
+};
+
+// Render XAI chart / 显示XAI图表
+function displayXAIChart(featureImportance, method) {
+  const container = document.getElementById('xaiChartContainer');
+  const ctx = document.getElementById('xaiChart');
+  
+  if (!ctx || !featureImportance) return;
+  
+  container.style.display = 'block';
+  
+  const features = Object.keys(featureImportance);
+  const values = Object.values(featureImportance);
+  
+  // Create horizontal bar chart / 创建水平条形图
+  xaiChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: features,
+      datasets: [{
+        label: `${method} Feature Importance`,
+        data: values,
+        backgroundColor: values.map(v => v > 0 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(239, 68, 68, 0.8)'),
+        borderColor: values.map(v => v > 0 ? '#10b981' : '#ef4444'),
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y',
+      plugins: {
+        legend: {
+          labels: {
+            color: 'var(--text-primary)'
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: 'var(--text-secondary)' },
+          grid: { color: 'var(--border-color)' }
+        },
+        y: {
+          ticks: { color: 'var(--text-secondary)' },
+          grid: { color: 'var(--border-color)' }
+        }
+      }
+    }
+  });
+}
+
+// ========== Initialization / 初始化 ==========
+document.addEventListener('DOMContentLoaded', () => {
+  // Show welcome notification / 显示欢迎通知
+  setTimeout(() => {
+    showNotification('success', 'Welcome', 'Multimodal Engine is ready');
+  }, 1000);
+});
+</script>       
